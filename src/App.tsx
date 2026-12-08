@@ -1,5 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import './App.css'
+import AuthDialog from './components/AuthDialog'
+import { supabase, userFromSession, signOut } from './lib/supabase'
+import type { SignedInUser } from './lib/supabase'
 
 const services = [
   { name: 'Party Makeup', price: '800 SEK', duration: '60 min' }, { name: 'Bridal Makeup', price: '2,500 SEK', duration: '120 min' },
@@ -35,8 +38,19 @@ const navLinks = [['Home', '#home'], ['About', '#about'], ['Services', '#service
 function App() {
   const [noticeOpen, setNoticeOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
+  const [authOpen, setAuthOpen] = useState(false)
+  const [user, setUser] = useState<SignedInUser | null>(null)
   const closeMenu = () => setMenuOpen(false)
   const book = () => setNoticeOpen(true)
+
+  useEffect(() => {
+    if (!supabase) return
+    supabase.auth.getSession().then(({ data }) => userFromSession(data.session).then(setUser))
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+      userFromSession(session).then(setUser)
+    })
+    return () => listener.subscription.unsubscribe()
+  }, [])
 
   return <>
     <header className="site-header">
@@ -44,6 +58,15 @@ function App() {
       <button className="menu-toggle" type="button" aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'} aria-expanded={menuOpen} aria-controls="primary-navigation" onClick={() => setMenuOpen(!menuOpen)}><span /><span /><span /></button>
       <nav id="primary-navigation" className={menuOpen ? 'primary-nav is-open' : 'primary-nav'} aria-label="Main navigation">{navLinks.map(([label, href]) => <a key={label} href={href} onClick={closeMenu}>{label}</a>)}</nav>
       <button className="button button-dark header-book" type="button" onClick={book}>Book Appointment <span aria-hidden="true">↗</span></button>
+      {user ? (
+        <button className="button button-dark header-book" type="button"
+          onClick={async () => { await signOut(); setUser(null) }}>
+          Log out ({user.fullName ?? user.email})
+        </button>
+      ) : (
+        <button className="button button-dark header-book" type="button"
+          onClick={() => setAuthOpen(true)}>Login</button>
+      )}
     </header>
     <main>
       <section className="hero" id="home" aria-labelledby="hero-title">
@@ -73,6 +96,12 @@ function App() {
     </main>
     <footer className="site-footer"><div className="footer-main section-wrap"><div className="footer-brand"><a className="brand brand-footer" href="#home"><span className="brand-mark" aria-hidden="true">S</span><span className="brand-name">Sania <span>Beauty Studio</span></span></a><p>A little moment, just for you.<br />Beauty with care, always.</p></div><div className="footer-column"><h2>Explore</h2>{navLinks.slice(1).map(([label, href]) => <a key={label} href={href}>{label}</a>)}</div><div className="footer-column"><h2>Say hello</h2><span>[Studio Address]</span><span>[Phone Number]</span><span>[Email Address]</span></div><div className="footer-column"><h2>Follow along</h2><a href="#contact">Instagram <span>↗</span></a><a href="#contact">Facebook <span>↗</span></a><small>Social links coming soon</small></div></div><div className="footer-bottom section-wrap"><span>© {currentYear} Sania Beauty Studio</span><span>Made with care, for your moments of beauty.</span><a href="#home">Back to top ↑</a></div></footer>
     {noticeOpen && <div className="dialog-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setNoticeOpen(false) }}><section className="booking-dialog" role="dialog" aria-modal="true" aria-labelledby="booking-title"><button className="dialog-close" type="button" aria-label="Close booking information" onClick={() => setNoticeOpen(false)}>×</button><span className="dialog-flower" aria-hidden="true">✳</span><p className="eyebrow"><span /> A note from the studio</p><h2 id="booking-title">Online booking<br /><em>is coming soon.</em></h2><p>We’re not taking online appointments just yet. Our contact details are placeholders for now, so please check back soon for booking information.</p><button className="button button-dark" type="button" onClick={() => setNoticeOpen(false)}>Lovely, thank you</button></section></div>}
+    {authOpen && (
+      <AuthDialog
+        onClose={() => setAuthOpen(false)}
+        onSignedIn={(signedIn) => { setUser(signedIn); setAuthOpen(false) }}
+      />
+    )}
   </>
 }
 function ServiceItem({ name, price, duration, onBook }: { name: string; price: string; duration: string; onBook: () => void }) {
