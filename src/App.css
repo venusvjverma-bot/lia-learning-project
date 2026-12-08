@@ -191,13 +191,47 @@
 }
 @media (prefers-reduced-motion:reduce) { *,*::before,*::after { scroll-behavior:auto!important; transition-duration:.01ms!important; animation-duration:.01ms!important; } }
 
-.auth-tabs { display: flex; gap: 8px; margin: 22px 0 18px; }
-.auth-tabs button { flex: 1; min-height: 42px; border: 1px solid #493a3233; background: transparent; color: var(--muted); font: inherit; cursor: pointer; }
-.auth-tabs button.is-active { background: var(--ink-deep); color: #fffaf5; border-color: var(--ink-deep); }
-.auth-form { display: grid; gap: 14px; text-align: left; }
-.auth-form label { display: grid; gap: 6px; font-size: 12px; color: var(--muted); }
-.auth-form input { min-height: 44px; padding: 0 12px; border: 1px solid #493a3233; background: #fff; font: inherit; color: var(--ink-deep); }
-.auth-show-password { justify-self: start; border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 12px; cursor: pointer; text-decoration: underline; }
-.auth-submit { width: 100%; min-height: 48px; margin-top: 6px; }
-.auth-error { color: #a33; font-size: 12px; }
-.auth-notice { color: #5a6b4f; font-size: 12px; }
+/* Login popup — preview design (2026-12-08): "Welcome back", role pills,
+   pill tab switcher, rounded inputs, "How the role works" box. */
+.booking-dialog.auth-dialog { border-radius: 30px; box-shadow: 0 24px 90px #20171355, 0 8px 32px #e8c9bf66, 0 0 0 1px #e8c9bf55; max-height: 90vh; overflow-y: auto; text-align: center; }
+.booking-dialog.auth-dialog::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 4px; border-radius: 30px 30px 0 0; background: linear-gradient(90deg, transparent, var(--blush), transparent); }
+.auth-eyebrow { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 0 0 14px; color: #a77c6a; text-transform: uppercase; font-size: 10px; letter-spacing: .22em; font-weight: 600; }
+.auth-eyebrow>span { display: block; width: 28px; height: 1px; background: currentColor; }
+.auth-title { font-size: clamp(38px, 5vw, 52px) !important; line-height: 1.05; }
+.auth-title em { color: #a27462; }
+.auth-sub { max-width: 340px; margin: 14px auto 0; color: var(--muted); font-size: 13px; line-height: 1.7; }
+.auth-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 20px 0 4px; }
+.auth-chip { display: inline-flex; align-items: center; gap: 7px; padding: 9px 15px; border: 1px solid #e5d6c8; border-radius: 999px; background: #f7efe8; color: #6f6157; font-size: 12px; }
+.auth-chip span { color: #a27462; }
+.auth-chip strong { color: var(--ink-deep); }
+.auth-tabs { display: flex; gap: 4px; margin: 22px 0 20px; padding: 5px; border-radius: 999px; background: #ece3d8; }
+.auth-tabs button { flex: 1; min-height: 46px; border: 0; border-radius: 999px; background: transparent; color: var(--muted); font: inherit; font-weight: 600; cursor: pointer; }
+.auth-tabs button.is-active { background: #fffaf5; color: var(--ink-deep); box-shadow: 0 4px 14px #493a3226; }
+.auth-form { display: grid; gap: 16px; text-align: left; }
+.auth-field { display: grid; gap: 8px; }
+.auth-field>span:first-child { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-deep); font-weight: 600; }
+.auth-field input { width: 100%; min-height: 54px; padding: 0 16px; border: 1px solid #e0d3c6; border-radius: 16px; background: #fffdf9; font: inherit; color: var(--ink-deep); box-sizing: border-box; }
+.auth-field input::placeholder { color: #b8a89a; }
+.auth-field input:focus { outline: none; border-color: #a27462; box-shadow: 0 0 0 3px #e8c9bf55; }
+.auth-password-wrap { position: relative; display: block; }
+.auth-password-wrap input { padding-right: 72px; }
+.auth-show-password { position: absolute; right: 16px; top: 50%; transform: translateY(-50%); border: 0; background: transparent; color: #8e6655; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.auth-password-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; }
+.auth-role-note { color: var(--muted); font-size: 11px; line-height: 1.6; text-align: left; }
+.auth-forgot { flex-shrink: 0; border: 0; background: transparent; padding: 0; color: #8e6655; font: inherit; font-size: 12px; font-weight: 600; text-decoration: underline; cursor: pointer; white-space: nowrap; }
+.auth-message { margin: 0; padding: 14px 16px; border-radius: 14px; background: #f1e8dd; color: var(--ink); font-size: 13px; text-align: center; }
+.auth-submit { width: 100%; min-height: 56px; margin-top: 6px; border-radius: 999px !important; font-size: 13px; letter-spacing: .12em; box-shadow: 0 12px 28px #34282233; }
+.auth-error { margin: 0; padding: 12px 14px; border-radius: 12px; background: #fbe9e7; color: #a33; font-size: 12px; text-align: center; }
+.auth-notice { margin: 0; color: #5a6b4f; font-size: 12px; text-align: center; }
+.auth-switch { margin: 18px 0 0; color: var(--muted); font-size: 13px; text-align: center; }
+.auth-switch button { border: 0; background: transparent; padding: 0; color: #8e6655; font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
+.auth-role-box { display: flex; gap: 14px; margin-top: 22px; padding: 18px; border-radius: 18px; background: #f1e8dd; text-align: left; }
+.auth-role-icon { flex-shrink: 0; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; background: var(--ink-deep); color: #f1d5ca; font-size: 16px; }
+.auth-role-box h3 { margin: 0 0 6px; font: 500 20px var(--serif); color: var(--ink-deep); }
+.auth-role-box p { margin: 0; color: #6f6157; font-size: 12px; line-height: 1.75; }
+@media (max-width: 520px) {
+  .booking-dialog.auth-dialog { padding: 36px 20px 28px; border-radius: 26px; }
+  .booking-dialog.auth-dialog h2.auth-title { font-size: 38px; }
+  .auth-password-row { flex-direction: column; gap: 8px; }
+}
+

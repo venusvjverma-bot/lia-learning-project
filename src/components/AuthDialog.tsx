@@ -1,23 +1,26 @@
 // src/components/AuthDialog.tsx
 // Sania Beauty Studio — lia-learning-project
-// Reuses the existing styles: .dialog-backdrop, .booking-dialog,
-// .dialog-close, .dialog-flower, .eyebrow, .button, .button-dark.
-// The small .auth-* classes live in src/App.css.
+// Design copied from the "Sania Beauty Studio Preview" artifact
+// (2026-12-08): "Welcome back" heading, Client/Admin role pills,
+// pill Login / Create Account switcher, rounded inputs with a
+// Show toggle inside the password field, and the "How the role
+// works" box at the bottom. The admin wording is kept as-is,
+// per cosmic's choice on 2026-12-07 ("keep it for now").
 //
 // Behaviour, matching what cosmic decided on 2026-12-07:
 //  - One popup, Login / Create Account tabs, email + password.
 //  - Create Account always creates a CLIENT. Nobody can sign up as admin.
-//    Admin is set afterwards, by hand, in Supabase (see README in
-//    workspace/sania-login).
+//    Admin is set afterwards, by hand, in Supabase.
 //  - The role comes from public.profiles after login; the popup never
-//    decides it, and the admin wording is kept as-is for now, per
-//    cosmic's choice on 2026-12-07.
+//    decides it.
 //  - Login errors are deliberately generic: "Invalid email or password".
 //  - If Supabase email confirmation is ON, signup returns no session
 //    and the user is told to check their email first.
 //  - If Supabase is not configured yet (no anon key), the popup shows
 //    a clear "not set up yet" message instead of crashing or failing
 //    silently — the homepage still loads.
+//  - "Forgot password?" is a note only for now: it shows a message
+//    that password reset is coming soon. No reset flow is invented.
 
 import { useState } from 'react'
 import type { FormEvent } from 'react'
@@ -39,11 +42,20 @@ export default function AuthDialog({ onClose, onSignedIn }: AuthDialogProps) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
+  const [validation, setValidation] = useState('')
+
+  function switchMode(next: 'login' | 'signup') {
+    setMode(next)
+    setError('')
+    setNotice('')
+    setValidation('')
+  }
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
     setError('')
     setNotice('')
+    setValidation('')
 
     if (!isSupabaseConfigured || !supabase) {
       setError(supabaseNotConfiguredMessage)
@@ -51,11 +63,15 @@ export default function AuthDialog({ onClose, onSignedIn }: AuthDialogProps) {
     }
 
     if (mode === 'signup') {
-      if (!fullName.trim()) return setError('Please enter your full name.')
+      if (!fullName.trim()) return setValidation('Please enter your full name.')
+      if (!email.trim() || !password) return setValidation('Please enter your email and password.')
       if (password !== confirmPassword)
-        return setError('Passwords do not match.')
+        return setValidation('Passwords do not match.')
       if (password.length < 6)
-        return setError('Password must be at least 6 characters.')
+        return setValidation('Password must be at least 6 characters.')
+    } else {
+      if (!email.trim() || !password)
+        return setValidation('Please enter your email and password.')
     }
 
     setBusy(true)
@@ -99,7 +115,7 @@ export default function AuthDialog({ onClose, onSignedIn }: AuthDialogProps) {
       }}
     >
       <section
-        className="booking-dialog"
+        className="booking-dialog auth-dialog"
         role="dialog"
         aria-modal="true"
         aria-labelledby="auth-title"
@@ -112,11 +128,19 @@ export default function AuthDialog({ onClose, onSignedIn }: AuthDialogProps) {
         >
           ×
         </button>
-        <span className="dialog-flower" aria-hidden="true">✳</span>
-        <p className="eyebrow"><span /> Welcome back</p>
-        <h2 id="auth-title">
-          {mode === 'login' ? <>Log <em>in.</em></> : <>Create <em>account.</em></>}
+
+        <p className="auth-eyebrow"><span />Sania Beauty Studio<span /></p>
+        <h2 id="auth-title" className="auth-title">
+          {mode === 'login' ? <>Welcome <em>back</em></> : <>Create <em>account</em></>}
         </h2>
+        <p className="auth-sub">
+          One login for everyone — clients and admin use the same door.
+        </p>
+
+        <div className="auth-chips" aria-label="Who this login is for">
+          <span className="auth-chip"><span aria-hidden="true">✦</span><strong>Client</strong> book &amp; view visits</span>
+          <span className="auth-chip"><span aria-hidden="true">✦</span><strong>Admin</strong> manage the studio</span>
+        </div>
 
         <div className="auth-tabs" role="tablist" aria-label="Login or create account">
           <button
@@ -124,7 +148,7 @@ export default function AuthDialog({ onClose, onSignedIn }: AuthDialogProps) {
             role="tab"
             aria-selected={mode === 'login'}
             className={mode === 'login' ? 'is-active' : ''}
-            onClick={() => { setMode('login'); setError(''); setNotice('') }}
+            onClick={() => switchMode('login')}
           >
             Login
           </button>
@@ -133,7 +157,7 @@ export default function AuthDialog({ onClose, onSignedIn }: AuthDialogProps) {
             role="tab"
             aria-selected={mode === 'signup'}
             className={mode === 'signup' ? 'is-active' : ''}
-            onClick={() => { setMode('signup'); setError(''); setNotice('') }}
+            onClick={() => switchMode('signup')}
           >
             Create Account
           </button>
@@ -143,59 +167,82 @@ export default function AuthDialog({ onClose, onSignedIn }: AuthDialogProps) {
           <p className="auth-notice" role="status">{supabaseNotConfiguredMessage}</p>
         )}
 
-        <form className="auth-form" onSubmit={handleSubmit}>
+        <form className="auth-form" onSubmit={handleSubmit} noValidate>
           {mode === 'signup' && (
-            <label>
-              Full name
+            <label className="auth-field">
+              <span>Full name</span>
               <input
                 type="text"
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 autoComplete="name"
-                required
+                placeholder="Your full name"
               />
             </label>
           )}
-          <label>
-            Email
+          <label className="auth-field">
+            <span>Email address</span>
             <input
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               autoComplete="email"
-              required
+              placeholder="you@example.com"
             />
           </label>
-          <label>
-            Password
-            <input
-              type={showPassword ? 'text' : 'password'}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-              required
-            />
-          </label>
-          {mode === 'signup' && (
-            <label>
-              Confirm password
+          <label className="auth-field">
+            <span>Password</span>
+            <span className="auth-password-wrap">
               <input
                 type={showPassword ? 'text' : 'password'}
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                autoComplete="new-password"
-                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                placeholder="Your password"
               />
+              <button
+                className="auth-show-password"
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+              >
+                {showPassword ? 'Hide' : 'Show'}
+              </button>
+            </span>
+          </label>
+          {mode === 'signup' && (
+            <label className="auth-field">
+              <span>Confirm password</span>
+              <span className="auth-password-wrap">
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  autoComplete="new-password"
+                  placeholder="Repeat your password"
+                />
+                <button
+                  className="auth-show-password"
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                >
+                  {showPassword ? 'Hide' : 'Show'}
+                </button>
+              </span>
             </label>
           )}
-          <button
-            className="auth-show-password"
-            type="button"
-            onClick={() => setShowPassword(!showPassword)}
-          >
-            {showPassword ? 'Hide password' : 'Show password'}
-          </button>
 
+          <div className="auth-password-row">
+            <span className="auth-role-note">Your role comes from your account after you log in.</span>
+            <button
+              className="auth-forgot"
+              type="button"
+              onClick={() => setNotice('Password reset is coming soon — please contact the studio for now.')}
+            >
+              Forgot password?
+            </button>
+          </div>
+
+          {validation && <p className="auth-message" role="alert">{validation}</p>}
           {error && <p className="auth-error" role="alert">{error}</p>}
           {notice && <p className="auth-notice" role="status">{notice}</p>}
 
@@ -203,10 +250,39 @@ export default function AuthDialog({ onClose, onSignedIn }: AuthDialogProps) {
             {busy
               ? 'Please wait…'
               : mode === 'login'
-                ? 'Log in'
-                : 'Create account'}
+                ? 'LOGIN →'
+                : 'CREATE ACCOUNT →'}
           </button>
         </form>
+
+        {mode === 'login' ? (
+          <p className="auth-switch">
+            New to Sania?{' '}
+            <button type="button" onClick={() => switchMode('signup')}>
+              Create an account
+            </button>
+          </p>
+        ) : (
+          <p className="auth-switch">
+            Already have an account?{' '}
+            <button type="button" onClick={() => switchMode('login')}>
+              Log in
+            </button>
+          </p>
+        )}
+
+        <aside className="auth-role-box">
+          <span className="auth-role-icon" aria-hidden="true">✦</span>
+          <div>
+            <h3>How the role works</h3>
+            <p>
+              New accounts are created as <strong>Client</strong>. After a
+              successful login, the database returns your role —{' '}
+              <strong>Admin</strong> or <strong>Client</strong> — and you see
+              the right screen. No separate admin login page is needed.
+            </p>
+          </div>
+        </aside>
       </section>
     </div>
   )
